@@ -1,46 +1,48 @@
-# Despliegue público de Patito
+# Patito public deployment
 
-Docker Compose para levantar el stack completo: MariaDB, web, kernel, API, panel administrativo, IDE y servidor LSP.
+English · [Español](README.es.md)
 
-- `docker-compose.yml` publica los servicios por puertos.
-- `docker-compose.traefik.yml` agrega Traefik, HTTPS y un solo dominio.
+Docker Compose to run the whole Patito online judge: MariaDB, [website](https://github.com/OnlineJudgeBo/patito-client-web), [judge engine](https://github.com/OnlineJudgeBo/patito-sandbox-kernel), [API](https://github.com/OnlineJudgeBo/onlinejudgebo-admin-api), [admin panel](https://github.com/OnlineJudgeBo/patito-admin-front), [IDE](https://github.com/OnlineJudgeBo/patito-ide) and [LSP server](https://github.com/OnlineJudgeBo/patito-ide-lsp-server).
 
-## Configuración
+- `docker-compose.yml` publishes the services on ports.
+- `docker-compose.traefik.yml` adds Traefik, HTTPS and a single domain.
 
-Hace falta Docker Compose v2 y acceso a las imágenes de GHCR.
+## Configuration
 
-Prepara el archivo local:
+You need Docker Compose v2 and access to the GHCR images.
+
+Create the local file:
 
 ```bash
 cp .env.example .env
 ```
 
-Antes de levantar el stack, revisa `.env` y cambia:
+Before starting the stack, review `.env` and change:
 
-- usuarios y contraseñas de MariaDB;
-- `VIBE_IDE_TOKEN_SECRET` y `LSP_AUTH_TOKEN`;
-- `JWT_ISS` y `JWT_AUD`;
-- puertos y URLs públicas;
-- `PATITO_HOST` y el correo de Let's Encrypt si usarás Traefik.
+- MariaDB users and passwords;
+- `VIBE_IDE_TOKEN_SECRET` and `LSP_AUTH_TOKEN`;
+- `JWT_ISS` and `JWT_AUD`;
+- ports and public URLs;
+- `PATITO_HOST` and the Let's Encrypt email if you use Traefik.
 
-Una base nueva arranca con dos usuarios, problemas y concursos de ejemplo:
+A new database starts with two users and sample problems and contests:
 
-| Usuario | Contraseña | Rol |
+| User | Password | Role |
 | --- | --- | --- |
-| `patitoAdmin` | `patitoAdmin` | administrador |
-| `patito` | `patito` | estudiante |
+| `patitoAdmin` | `patitoAdmin` | administrator |
+| `patito` | `patito` | student |
 
-Cambia esas contraseñas al entrar por primera vez.
+Change these passwords the first time you log in.
 
-Las contraseñas y tokens van solo en `.env`. En `config/` están los archivos que se montan en los servicios:
+Passwords and tokens go only in `.env`. `config/` holds the files mounted into the services:
 
-- `appsettings.json`: API. Las conexiones y el JWT se pasan por variables de entorno.
-- `admin.config.js` y `patito-ide.config.json`: usan rutas relativas (`/api`), así sirven para cualquier dominio detrás de Traefik.
-- `patito-web.env`: vacío, la web usa las variables del compose.
+- `appsettings.json`: API. Connection strings and JWT are passed as environment variables.
+- `admin.config.js` and `patito-ide.config.json`: use relative paths (`/api`), so they work for any domain behind Traefik.
+- `patito-web.env`: empty, the website uses the compose variables.
 
-Las variables están separadas por grupo en `.env.example`:
+The variables are grouped in `.env.example`:
 
-| Grupo | Variables principales |
+| Group | Main variables |
 | --- | --- |
 | MariaDB | `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD`, `MARIADB_PORT` |
 | Kernel | `OJ_HOST_NAME`, `OJ_USER_NAME`, `OJ_PASSWORD`, `OJ_DB_NAME`, `OJ_RUNNING`, `OJ_SLEEP_TIME`, `OJ_JAVA_*`, `OJ_SIM_ENABLE` |
@@ -48,28 +50,28 @@ Las variables están separadas por grupo en `.env.example`:
 | API | `ADMIN_API_PUBLIC_URL`, `ASPNETCORE_ENVIRONMENT`, `JWT_ISS`, `JWT_AUD` |
 | IDE | `VIBE_IDE_PUBLIC_URL`, `VIBE_IDE_CONTEXT_URL`, `VIBE_IDE_TOKEN_SECRET` |
 | LSP | `VIBE_LSP_PORT`, `LSP_AUTH_TOKEN` |
-| Traefik | `PATITO_HOST`, `TRAEFIK_ACME_EMAIL`, puertos y resolver de certificados |
-| Opcionales | correo, Telegram y phpMyAdmin |
+| Traefik | `PATITO_HOST`, `TRAEFIK_ACME_EMAIL`, ports and certificate resolver |
+| Optional | email, Telegram and phpMyAdmin |
 
-`OJ_USER_NAME` y `OJ_PASSWORD` deben coincidir con el usuario de aplicación de MariaDB. `JWT_ISS`, `JWT_AUD` y `VIBE_IDE_TOKEN_SECRET` también deben coincidir entre la web, la API y el IDE.
+`OJ_USER_NAME` and `OJ_PASSWORD` must match the MariaDB application user. `JWT_ISS`, `JWT_AUD` and `VIBE_IDE_TOKEN_SECRET` must also match between the website, the API and the IDE.
 
-## Orden de arranque
+## Startup order
 
-Docker Compose se encarga de las dependencias. El orden general es:
+Docker Compose takes care of the dependencies. The general order is:
 
 ```text
 MariaDB
   ├──> web
   ├──> kernel
-  └──> API ──> panel e IDE
+  └──> API ──> panel and IDE
 LSP ──────────> IDE
 ```
 
-No hace falta iniciar contenedor por contenedor. `docker compose up -d` levanta el stack y respeta los `depends_on` definidos en el archivo.
+There is no need to start containers one by one. `docker compose up -d` starts the stack and follows the `depends_on` set in the file.
 
-Este compose descarga imágenes ya publicadas. Para trabajar sobre el código fuente usa el entorno de [desarrollo local](#desarrollo-local).
+This compose pulls published images. To work on the source code use the [local development](#local-development) environment.
 
-## Levantar por puertos
+## Running on ports
 
 ```bash
 cd patito-public-deploy
@@ -78,13 +80,13 @@ docker compose up -d --build
 docker compose ps
 ```
 
-phpMyAdmin es opcional:
+phpMyAdmin is optional:
 
 ```bash
 docker compose --profile tools up -d
 ```
 
-## Levantar con Traefik
+## Running with Traefik
 
 ```bash
 docker compose \
@@ -93,26 +95,26 @@ docker compose \
   up -d --build
 ```
 
-`control-server` no tiene imagen publicada: se construye en el servidor (`--build`) y `pull --ignore-buildable` lo salta.
+`control-server` has no published image: it is built on the server (`--build`) and `pull --ignore-buildable` skips it.
 
-El DNS de `PATITO_HOST` debe apuntar al servidor. También deben estar abiertos los puertos 80 y 443.
+The DNS of `PATITO_HOST` must point to the server, and ports 80 and 443 must be open.
 
-| Ruta | Servicio |
+| Path | Service |
 | --- | --- |
-| `/oj/` | web |
+| `/oj/` | website |
 | `/api/` | API |
-| `/admin/` | panel administrativo |
+| `/admin/` | admin panel |
 | `/ide/` | IDE |
-| `/lsp/` | WebSocket del LSP |
-| `/pma/` | phpMyAdmin, con el perfil `tools` |
+| `/lsp/` | LSP WebSocket |
+| `/pma/` | phpMyAdmin, with the `tools` profile |
 
-La ruta `/` también entra a la web. El dashboard de Traefik no se publica.
+The `/` path also goes to the website. The Traefik dashboard is not published.
 
-## Máquinas de laboratorio
+## Lab machines
 
-Para exámenes en PCs con el ISO de concurso. Cada concurso marcado como examen es un grupo de máquinas; se ven y se manejan desde el concurso, en el panel admin.
+For exams on PCs running the contest ISO. Each contest marked as an exam is a group of machines; they are shown and managed from the contest, in the admin panel.
 
-1. Genera la clave con la que se firman los comandos:
+1. Generate the key used to sign commands:
 
    ```bash
    mkdir -p control/keys control/config control/data
@@ -120,8 +122,8 @@ Para exámenes en PCs con el ISO de concurso. Cada concurso marcado como examen 
    openssl pkey -in control/keys/command-signing.key -pubout -out control/keys/command-signing.pub
    ```
 
-2. En `.env` completa `CONTROL_TOKEN_SECRET`, `CONTROL_LOBBY_ENROLL_TOKEN` y `CONTROL_ADMIN_TOKEN`.
-3. Arma el ISO con esta configuración en `config/iso.conf`:
+2. In `.env` fill in `CONTROL_TOKEN_SECRET`, `CONTROL_LOBBY_ENROLL_TOKEN` and `CONTROL_ADMIN_TOKEN`.
+3. Build the ISO with this configuration in `config/iso.conf`:
 
    ```bash
    AUTH_SERVICE_URL="https://<PATITO_HOST>/api/lab/login"
@@ -130,67 +132,67 @@ Para exámenes en PCs con el ISO de concurso. Cada concurso marcado como examen 
    ENROLL_TOKEN="<CONTROL_LOBBY_ENROLL_TOKEN>"
    ```
 
-   y hornea `control/keys/command-signing.pub` como clave pública del ISO. El dominio de Patito tiene que estar en la allowlist de red para que los alumnos lleguen al juez.
+   and bake `control/keys/command-signing.pub` in as the ISO public key. The Patito domain must be in the network allowlist so students can reach the judge.
 
-Los alumnos inician sesión en la PC con su cuenta de Patito. Si tienen un examen activo, la PC pasa al grupo de ese examen; si no, el login se rechaza.
+Students log in to the PC with their Patito account. If they have an active exam, the PC moves to that exam's group; if not, the login is rejected.
 
-## Desarrollo local
+## Local development
 
-Para trabajar con el código fuente:
+To work with the source code:
 
 ```bash
 ./scripts/init-development-local.sh --up
 ```
 
-El script clona los repos en `src/`, crea `.env.development` con claves locales y levanta todo con `docker-compose.dev.yml`. Si los repos ya están clonados, los actualiza. Usa `--https` si no tienes SSH configurado en GitHub.
+The script clones the repos into `src/`, creates `.env.development` with local keys and starts everything with `docker-compose.dev.yml`. If the repos are already cloned, it updates them. Use `--https` if you do not have SSH set up for GitHub.
 
-Para levantarlo después:
+To start it again later:
 
 ```bash
 docker compose --env-file .env.development -f docker-compose.dev.yml up -d
 ```
 
-| Servicio | URL |
+| Service | URL |
 | --- | --- |
-| Web | <http://localhost:8082/oj/> |
+| Website | <http://localhost:8082/oj/> |
 | Panel | <http://localhost:8083/admin/> |
 | API | <http://localhost:8088/api> |
 | IDE | <http://localhost:3000/ide/> |
 | MariaDB | `localhost:3307` |
 
-Usuarios de prueba: `patito`/`patito` y `patitoAdmin`/`patitoAdmin`.
+Test users: `patito`/`patito` and `patitoAdmin`/`patitoAdmin`.
 
-Para empezar con una base limpia, detén el stack y borra `db/dev_mysql_data/`.
+To start with a clean database, stop the stack and delete `db/dev_mysql_data/`.
 
-## Estructura del proyecto
+## Project structure
 
 ```text
 .
-├── config/                    archivos montados en los clientes
-├── control/                   claves, grupos y datos del control de máquinas (no versionado)
-├── control-server/            control de máquinas de laboratorio (copia de icpcbo-live)
+├── config/                    files mounted into the clients
+├── control/                   keys, groups and data of the machine control (not versioned)
+├── control-server/            lab machine control (copy of icpcbo-live)
 ├── data/
-│   ├── judge/                 configuración y problemas
-│   └── vibe-lsp/              workspace y caché
+│   ├── judge/                 configuration and problems
+│   └── vibe-lsp/              workspace and cache
 ├── db/
-│   ├── init/                  scripts para una base nueva
-│   └── mysql_data/            datos de MariaDB
-├── scripts/                   permisos y generación de judge.json
-├── src/                       repos clonados para desarrollo (no versionado)
-├── traefik/                   reglas y certificados
-├── .env.example               configuración sin secretos
-├── docker-compose.yml          servicios base
-├── docker-compose.dev.yml      desarrollo desde el código fuente
-└── docker-compose.traefik.yml  proxy HTTPS
+│   ├── init/                  scripts for a new database
+│   └── mysql_data/            MariaDB data
+├── scripts/                   permissions and judge.json generation
+├── src/                       repos cloned for development (not versioned)
+├── traefik/                   rules and certificates
+├── .env.example               configuration without secrets
+├── docker-compose.yml          base services
+├── docker-compose.dev.yml      development from source
+└── docker-compose.traefik.yml  HTTPS proxy
 ```
 
-Los scripts de `db/init/` corren solamente cuando `db/mysql_data/` está vacío. No borres esa carpeta ni uses `docker compose down -v` si quieres conservar la base.
+The scripts in `db/init/` only run when `db/mysql_data/` is empty. Do not delete that folder or use `docker compose down -v` if you want to keep the database.
 
-El kernel (`patito-sandbox-kernel`) genera `data/judge/etc/judge.json` con `scripts/write-judge-conf.sh`. Corre como contenedor privilegiado y el servidor necesita cgroup v2; se comprueba con `docker run --rm --privileged ghcr.io/onlinejudgebo/patito-sandbox-kernel:develop --check`. Para conectarse a MariaDB usa `MARIADB_USER` y `MARIADB_PASSWORD`, no la cuenta root.
+The kernel (`patito-sandbox-kernel`) generates `data/judge/etc/judge.json` with `scripts/write-judge-conf.sh`. It runs as a privileged container and the server needs cgroup v2; check it with `docker run --rm --privileged ghcr.io/onlinejudgebo/patito-sandbox-kernel:develop --check`. It connects to MariaDB with `MARIADB_USER` and `MARIADB_PASSWORD`, not the root account.
 
-## Actualizar una instalación existente
+## Updating an existing installation
 
-Los scripts de `db/init/` no vuelven a correr sobre una base con datos. Al actualizar, aplica a mano los que sean nuevos, por ejemplo el de puntajes por subtareas:
+The scripts in `db/init/` do not run again on a database with data. When updating, apply the new ones by hand, for example the subtask scoring one:
 
 ```bash
 docker compose exec -T patito-db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"' < db/init/08-group-scoring.sql
@@ -198,7 +200,7 @@ docker compose pull
 docker compose up -d
 ```
 
-## Comandos de uso diario
+## Everyday commands
 
 ```bash
 docker compose ps
@@ -207,6 +209,6 @@ docker compose pull --ignore-buildable
 docker compose up -d --build
 ```
 
-Si una base antigua no tiene los permisos del usuario de la aplicación, ejecuta `./scripts/apply-db-grants.sh`.
+If an old database lacks the permissions of the application user, run `./scripts/apply-db-grants.sh`.
 
-La configuración de Traefik está explicada en [`traefik/README.md`](traefik/README.md).
+The Traefik configuration is explained in [`traefik/README.md`](traefik/README.md) (in Spanish).
